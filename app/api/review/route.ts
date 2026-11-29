@@ -7,6 +7,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
+import { LEGAL } from "@/lib/legal";
 
 export const runtime = "nodejs";
 
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
   // 상태 변경은 이미 끝났다. 알림은 키가 있고 받을 기기가 있을 때만
   if (targets.length === 0 || !vapidPublic || !vapidPrivate) return json({ sent: 0 });
 
-  webpush.setVapidDetails("https://onul-magam.vercel.app", vapidPublic, vapidPrivate);
+  webpush.setVapidDetails(LEGAL.siteUrl, vapidPublic, vapidPrivate);
 
   const t0 = targets[0];
   const payload = JSON.stringify(

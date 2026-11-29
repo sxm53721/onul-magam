@@ -14,7 +14,8 @@ export const LEGAL = {
   phone: "",
   /** 시행일 YYYY-MM-DD */
   effectiveDate: "2026-11-28",
-  siteUrl: "https://onul-magam.vercel.app",
+  /** 대표 주소 (2026-11-29 도메인 구입). www·.com 은 Vercel 에서 이 주소로 308 이동 */
+  siteUrl: "https://magamhalin.kr",
 };
 
 export const filled = (v: string, label = "입력 예정") => (v.trim() ? v : `[${label}]`);

@@ -8,6 +8,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
+import { LEGAL } from "@/lib/legal";
 
 export const runtime = "nodejs";
 
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
   const targets = (data ?? []) as Target[];
   if (targets.length === 0) return json({ sent: 0, failed: 0 });
 
-  webpush.setVapidDetails("https://onul-magam.vercel.app", vapidPublic, vapidPrivate);
+  webpush.setVapidDetails(LEGAL.siteUrl, vapidPublic, vapidPrivate);
 
   const first = targets[0];
   const payload = JSON.stringify({

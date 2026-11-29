@@ -23,7 +23,7 @@ npm run dev
 4. Authentication › Sign In / Providers › **Allow anonymous sign-ins** 켜기
 5. `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` 차례로 실행
 6. Authentication › Sign In / Providers › **Kakao**(Client ID·Secret, Allow users without an email), **Allow manual linking** 켜기
-7. Authentication › URL Configuration › Site URL `https://onul-magam.vercel.app`, Redirect URLs `https://onul-magam.vercel.app/**`, `http://localhost:3000/**`
+7. Authentication › URL Configuration › Site URL `https://magamhalin.kr`, Redirect URLs `https://magamhalin.kr/**`, `https://onul-magam.vercel.app/**`, `http://localhost:3000/**`
 
 ## 가게 승인 (운영자)
 운영자 휴대폰에서 사장님 탭 → 위쪽 **운영자 화면** (또는 `/admin`) → 승인 대기 탭에서 **승인/반려**.

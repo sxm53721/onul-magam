@@ -1,11 +1,15 @@
 # 마감할인 — 영종도 동네 가게 마감할인 알림 PWA
 
-앱 이름은 **마감할인** (2026-11-21 결정, 이전 가칭 "오늘마감"). 저장소·Vercel 주소·폴더 이름 `onul-magam` 은 그대로 둔다
-(주소를 바꾸면 설치한 앱과 알림 등록이 끊기므로, 주소 변경은 파일럿 전에 따로 결정).
+앱 이름은 **마감할인** (2026-11-21 결정, 이전 가칭 "오늘마감"). 저장소·Vercel 프로젝트·폴더 이름 `onul-magam` 은 그대로 둔다.
+**대표 주소는 https://magamhalin.kr** (2026-11-29 가비아에서 구입, .kr·.com 둘 다 보유, 네임서버는 가비아).
+- Vercel Domains: `magamhalin.kr` = Production. `www.magamhalin.kr`·`magamhalin.com`·`www.magamhalin.com` = 308 → magamhalin.kr
+- 가비아 DNS: 각 도메인에 A `@` 216.198.79.1, CNAME `www` (Vercel 이 알려 준 vercel-dns 값)
+- `onul-magam.vercel.app` 도 계속 열린다 (예전 주소). 주소 문자열은 `LEGAL.siteUrl` 한 곳에서 관리
+- 홈 화면 앱·푸시 구독은 주소별로 묶이므로 새 주소에서 다시 설치·알림 켜기 필요
 
 동네 신선식품 가게(횟집·과일·채소·빵·떡)가 마감 전 남은 상품을 할인 게시하면,
 그 가게를 찜한 손님에게 알리는 앱. 테스트베드는 인천 영종도.
-배포: https://onul-magam.vercel.app · DB: Supabase(도쿄 리전)
+배포: https://magamhalin.kr (Vercel, 예전 주소 onul-magam.vercel.app) · DB: Supabase(도쿄 리전)
 
 ## 용어 (대화·문서·코드 주석에서 통일)
 | 용어 | 코드·DB | 누구 |
