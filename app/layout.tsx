@@ -9,8 +9,11 @@ export const metadata: Metadata = {
   description: "영종도 동네 횟집·과일·채소·빵·떡집의 오늘 마감할인을 알림으로 받아보세요.",
   appleWebApp: { capable: true, title: "마감할인", statusBarStyle: "default" },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: [
+      { url: "/icons/magam-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/magam-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/magam-apple-180.png",
   },
 };
 
