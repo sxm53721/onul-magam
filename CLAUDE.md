@@ -49,8 +49,17 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
 - `public/icons/magam-*` 앱 아이콘 (정훈 님 디자인: 빨강 바탕·확성기·D/C). any=모서리 둥근 판, maskable=네모 판 80% 축소, apple=네모 180. 원본은 정훈 님 MYBOX '마감할인아이콘' 폴더
 - `public/sw.js` 푸시 수신 서비스워커
 - `lib/push.ts` 알림 권한·구독 저장 · `app/api/notify/route.ts` 웹 푸시 발송(Vercel 서버, web-push)
-- `supabase/schema.sql` → `02_setup.sql` → (선택) `03_seed_demo.sql` → `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` → `08_account.sql` → `09_stats.sql` 순서로 실행
+- `supabase/schema.sql` → `02_setup.sql` → (선택) `03_seed_demo.sql` → `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` → `08_account.sql` → `09_stats.sql` → `10_store_form.sql` 순서로 실행
   (05 는 반드시 STORE_COLS 코드가 배포된 뒤 실행: 예전 코드의 select('*') 가 막힘)
+  (10 은 반대로 **코드 배포 전에** 실행: 새 STORE_COLS 가 open_time·close_time·landmark 를 읽음)
+
+## 가게 등록 칸 (3-3, 10_store_form.sql)
+- 전화번호: 숫자만 저장, 화면에서 `formatPhone` 으로 하이픈 (`lib/format.ts`). 예전 하이픈 데이터도 그대로 표시됨
+- 영업시간: 휴대폰 기본 시간 다이얼(`input type=time`)로 여는·닫는 시각 → `open_time`/`close_time` + 표시용 `hours` 글자 함께 저장.
+  닫는 시각 ≤ 여는 시각이면 '다음날'(새벽 영업). 둘 다 있거나 둘 다 없음(DB check)
+- 주소: 카카오(다음) 우편번호 서비스 embed(`components/AddressSearch.tsx`, 키 없음) → 도로명(건물명) + 상세 주소를 `address` 한 칸에 저장. 좌표는 저장 안 함.
+  검색이 안 되면 직접 입력. 지도 길찾기는 `mapAddress()` 로 상세 주소를 떼고 검색
+- 찾아오는 길 `landmark`(선택, 40자). 동네 칩은 자동 선택하지 않음(하늘도시·구읍뱃터가 법정동 이름과 안 맞음)
 
 ## 자동 알림 흐름
 점주 게시 → 앱이 `/api/notify` 호출(점주 토큰) → Supabase `claim_push_targets()`가

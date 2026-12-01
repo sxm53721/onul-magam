@@ -5,6 +5,7 @@
 
 import { PHOTO_BUCKET, supabase } from "./supabase";
 import type { Area, Category, Deal, Store } from "./types";
+import { formatHours, onlyDigits, timeOfDay } from "@/lib/format";
 
 /* ───────── 변환 ───────── */
 
@@ -17,6 +18,9 @@ interface StoreRow {
   address: string;
   phone: string;
   hours: string | null;
+  open_time: string | null;
+  close_time: string | null;
+  landmark: string | null;
   status: Store["status"];
 }
 
@@ -43,7 +47,10 @@ const toStore = (r: StoreRow): Store => ({
   area: r.area,
   address: r.address,
   phone: r.phone,
-  hours: r.hours ?? "",
+  hours: r.open_time && r.close_time ? formatHours(r.open_time, r.close_time) : (r.hours ?? ""),
+  openTime: timeOfDay(r.open_time) || null,
+  closeTime: timeOfDay(r.close_time) || null,
+  landmark: r.landmark ?? null,
   status: r.status,
 });
 
@@ -113,7 +120,7 @@ export async function currentUserId(): Promise<string | null> {
 /* ───────── 손님 ───────── */
 
 // 가게는 공개 칸만 읽는다 (사업자등록번호 business_no 는 운영자 전용 → DB가 * 조회를 거절함)
-const STORE_COLS = "id, owner_id, name, category, area, address, phone, hours, status";
+const STORE_COLS = "id, owner_id, name, category, area, address, phone, hours, open_time, close_time, landmark, status";
 const DEAL_WITH_STORE = `*, store:stores!inner(${STORE_COLS})`;
 
 /** 오늘 올라온 모든 할인 (진행 중 + 끝난 것). 승인 안 된 가게는 RLS가 걸러준다 */
@@ -188,8 +195,12 @@ export interface StoreInput {
   category: Category;
   area: Area;
   address: string;
+  /** 숫자만 또는 하이픈 포함 — 저장할 때 숫자만 남긴다 */
   phone: string;
-  hours: string;
+  /** "HH:MM". 둘 다 비우면 영업시간 없음 */
+  openTime: string;
+  closeTime: string;
+  landmark: string;
   businessNo: string;
 }
 
@@ -203,9 +214,12 @@ export async function registerStore(input: StoreInput): Promise<Store> {
       category: input.category,
       area: input.area,
       address: input.address,
-      phone: input.phone,
-      hours: input.hours || null,
-      business_no: input.businessNo || null,
+      phone: onlyDigits(input.phone),
+      open_time: input.openTime && input.closeTime ? input.openTime : null,
+      close_time: input.openTime && input.closeTime ? input.closeTime : null,
+      hours: formatHours(input.openTime, input.closeTime) || null,
+      landmark: input.landmark.trim() || null,
+      business_no: onlyDigits(input.businessNo) || null,
     })
     .select(STORE_COLS)
     .single();
@@ -326,6 +340,7 @@ export interface AdminStore {
   address: string;
   phone: string;
   hours: string | null;
+  landmark: string | null;
   businessNo: string | null;
   status: Store["status"];
   createdAt: string;
@@ -345,6 +360,7 @@ export async function adminListStores(): Promise<AdminStore[]> {
     address: r.address as string,
     phone: r.phone as string,
     hours: (r.hours as string | null) ?? null,
+    landmark: (r.landmark as string | null) ?? null,
     businessNo: (r.business_no as string | null) ?? null,
     status: r.status as Store["status"],
     createdAt: r.created_at as string,

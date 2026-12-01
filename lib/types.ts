@@ -24,7 +24,13 @@ export interface Store {
   area: Area;
   address: string;
   phone: string;
+  /** 표시용 영업시간 글자 (예: "09:00~21:00"). 예전 가게는 이것만 있다 */
   hours: string;
+  /** "HH:MM" — 다이얼로 고른 여는·닫는 시각 (없으면 null) */
+  openTime: string | null;
+  closeTime: string | null;
+  /** 찾아오는 길 (선택) */
+  landmark: string | null;
   status: StoreStatus;
 }
 

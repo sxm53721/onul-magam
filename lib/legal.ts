@@ -13,7 +13,7 @@ export const LEGAL = {
   /** 문의 전화 (선택) */
   phone: "",
   /** 시행일 YYYY-MM-DD */
-  effectiveDate: "2026-11-28",
+  effectiveDate: "2026-12-01", // 12-01: 찾아오는 길·주소 검색(카카오 우편번호) 추가
   /** 대표 주소 (2026-11-29 도메인 구입). www·.com 은 Vercel 에서 이 주소로 308 이동 */
   siteUrl: "https://magamhalin.kr",
 };

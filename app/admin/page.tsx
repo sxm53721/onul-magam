@@ -5,7 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ErrorBox, Loading } from "@/components/States";
 import { adminListStores, isAdmin, reviewStore, type AdminStore } from "@/lib/api";
 import { supabaseConfigured } from "@/lib/supabase";
+import { formatPhone, onlyDigits } from "@/lib/format";
 import { categoryOf, type StoreStatus } from "@/lib/types";
+
+const formatBizNo = (v: string) => {
+  const d = onlyDigits(v);
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : v;
+};
 
 // 운영자 화면 — 휴대폰에서 가게 등록 신청을 확인하고 승인·반려한다.
 // 승인·반려하면 /api/review 가 점주 기기로 결과 알림을 보낸다.
@@ -155,10 +161,16 @@ export default function AdminPage() {
                     <dl className="mt-2 grid grid-cols-[84px_1fr] gap-y-1.5 text-[13px]">
                       <dt className="text-muted">주소</dt>
                       <dd>{s.address}</dd>
+                      {s.landmark && (
+                        <>
+                          <dt className="text-muted">찾아오는 길</dt>
+                          <dd>{s.landmark}</dd>
+                        </>
+                      )}
                       <dt className="text-muted">전화</dt>
                       <dd>
                         <a href={`tel:${s.phone}`} className="font-semibold text-leaf underline">
-                          {s.phone}
+                          {formatPhone(s.phone)}
                         </a>
                       </dd>
                       {s.hours && (
@@ -168,7 +180,7 @@ export default function AdminPage() {
                         </>
                       )}
                       <dt className="text-muted">사업자번호</dt>
-                      <dd>{s.businessNo || <span className="text-muted">입력 안 함</span>}</dd>
+                      <dd>{s.businessNo ? formatBizNo(s.businessNo) : <span className="text-muted">입력 안 함</span>}</dd>
                       <dt className="text-muted">점주 계정</dt>
                       <dd className={s.ownerIsAnonymous ? "text-deal" : "text-leaf"}>
                         {s.ownerIsAnonymous ? "임시 계정 · 카카오 연결 전" : "카카오 로그인"}

@@ -63,6 +63,7 @@ export default function StorePage() {
         {store.hours && ` · 영업 ${store.hours}`}
       </p>
       <p className="text-[13px] text-muted">{store.address}</p>
+      {store.landmark && <p className="text-[13px] text-muted">찾아오는 길: {store.landmark}</p>}
 
       <div className="mt-4 flex gap-2">
         <button

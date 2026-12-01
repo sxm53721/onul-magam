@@ -9,7 +9,7 @@ import { fetchDeal, fetchFavoriteIds, isLive, toggleFavorite } from "@/lib/api";
 import KakaoNudge from "@/components/KakaoNudge";
 import { decideNudge, type NudgeStage } from "@/lib/nudge";
 import { afterFavorite } from "@/lib/push";
-import { discountRate, hhmm, kakaoMapSearch, timeLeft, won } from "@/lib/format";
+import { discountRate, hhmm, kakaoMapSearch, mapAddress, timeLeft, won } from "@/lib/format";
 import { useLive } from "@/lib/useLive";
 
 export default function DealDetail() {
@@ -121,7 +121,7 @@ export default function DealDetail() {
           전화로 확인
         </a>
         <a
-          href={kakaoMapSearch(`${store.name} ${store.address}`)}
+          href={kakaoMapSearch(`${store.name} ${mapAddress(store.address)}`)}
           target="_blank"
           rel="noreferrer"
           className="flex h-12 flex-1 items-center justify-center rounded-xl bg-ink font-semibold text-paper"

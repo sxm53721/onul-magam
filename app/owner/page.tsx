@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DealCard from "@/components/DealCard";
+import AddressSearch, { type PickedAddress } from "@/components/AddressSearch";
 import KakaoButton from "@/components/KakaoButton";
 import { ErrorBox, Loading } from "@/components/States";
 import {
@@ -21,7 +22,7 @@ import {
   type StoreInput,
 } from "@/lib/api";
 import { signOut, useAuth } from "@/lib/auth";
-import { discountRate, hhmm, won } from "@/lib/format";
+import { discountRate, formatHours, formatPhone, hhmm, isValidPhone, onlyDigits, won } from "@/lib/format";
 import { enablePush, getPushState, type PushState } from "@/lib/push";
 import { supabaseConfigured } from "@/lib/supabase";
 import { AREAS, CATEGORIES, type Deal, type Store } from "@/lib/types";
@@ -142,11 +143,36 @@ function AccountBar({ anonymous, nickname, hasStore }: { anonymous: boolean; nic
 /* ───────── 1. 가게 등록 ───────── */
 
 function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
-  const [f, setF] = useState<StoreInput>({ name: "", category: "bakery", area: AREAS[0], address: "", phone: "", hours: "", businessNo: "" });
+  const [f, setF] = useState<StoreInput>({
+    name: "",
+    category: "bakery",
+    area: AREAS[0],
+    address: "",
+    phone: "",
+    openTime: "",
+    closeTime: "",
+    landmark: "",
+    businessNo: "",
+  });
+  // 주소 = 검색으로 고른 도로명 주소 + 직접 쓰는 상세 주소(층·호수)
+  const [road, setRoad] = useState("");
+  const [detail, setDetail] = useState("");
+  const [manual, setManual] = useState(false); // 검색이 안 될 때 직접 입력
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof StoreInput>(k: K, v: StoreInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const ok = f.name.trim() && f.address.trim() && f.phone.trim();
+
+  const address = manual ? f.address.trim() : [road, detail.trim()].filter(Boolean).join(" ");
+  const phoneOk = isValidPhone(f.phone);
+  const hoursHalf = Boolean(f.openTime) !== Boolean(f.closeTime); // 하나만 고름
+  const hoursText = formatHours(f.openTime, f.closeTime);
+  const ok = f.name.trim() && address && phoneOk && !hoursHalf;
+
+  const onPick = useCallback((a: PickedAddress) => {
+    setRoad(a.building ? `${a.road} (${a.building})` : a.road);
+    setSearching(false);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -154,7 +180,7 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
     setBusy(true);
     setError(null);
     try {
-      const created = await registerStore({ ...f, name: f.name.trim(), address: f.address.trim(), phone: f.phone.trim() });
+      const created = await registerStore({ ...f, name: f.name.trim(), address });
       notifyAdminsNewStore(created.id); // 운영자에게 '새 가게 승인 요청' 알림
       onDone(created);
     } catch (err) {
@@ -190,26 +216,131 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
             ))}
           </div>
         </Field>
+
         <Field label="주소">
-          <input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="인천 중구 …" className={inputCls} />
+          {manual ? (
+            <input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="인천 중구 …" className={inputCls} />
+          ) : (
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setSearching(true)}
+                className={`flex min-h-12 w-full items-center rounded-xl border px-3 py-2 text-left text-[15px] ${road ? "border-line bg-card" : "border-ink bg-card font-semibold"}`}
+              >
+                {road ? (
+                  <span className="flex-1">{road}</span>
+                ) : (
+                  <span className="flex-1">🔍 주소 검색하기</span>
+                )}
+                {road && <span className="ml-2 shrink-0 text-[12px] text-leaf underline">다시 검색</span>}
+              </button>
+              {road && (
+                <input value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="상세 주소 (예: 1층 102호)" maxLength={40} className={inputCls} />
+              )}
+            </div>
+          )}
+          <button type="button" onClick={() => setManual((m) => !m)} className="mt-1.5 text-[12px] text-muted underline">
+            {manual ? "주소 검색으로 입력하기" : "검색이 안 되면 직접 입력하기"}
+          </button>
         </Field>
+
+        <Field label="찾아오는 길 (선택)">
+          <input
+            value={f.landmark}
+            onChange={(e) => set("landmark", e.target.value)}
+            placeholder="예) 하늘도시 GS25 옆, 약국 건물 1층"
+            maxLength={40}
+            className={inputCls}
+          />
+        </Field>
+
         <Field label="가게 전화번호">
-          <input value={f.phone} onChange={(e) => set("phone", e.target.value)} inputMode="tel" placeholder="032-000-0000" className={inputCls} />
+          <input
+            value={formatPhone(f.phone)}
+            onChange={(e) => set("phone", onlyDigits(e.target.value).slice(0, 12))}
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="숫자만 입력 (예: 0327461234)"
+            className={inputCls}
+          />
+          {f.phone && !phoneOk && <p className="mt-1 text-[12px] text-deal">전화번호 자리 수를 확인해 주세요</p>}
         </Field>
+
         <Field label="영업시간 (선택)">
-          <input value={f.hours} onChange={(e) => set("hours", e.target.value)} placeholder="08:00–21:00" className={inputCls} />
+          <div className="flex items-center gap-2">
+            <TimeDial label="여는 시각" value={f.openTime} onChange={(v) => set("openTime", v)} />
+            <span className="text-muted">~</span>
+            <TimeDial label="닫는 시각" value={f.closeTime} onChange={(v) => set("closeTime", v)} />
+          </div>
+          <p className={`mt-1 text-[12px] ${hoursHalf ? "text-deal" : "text-muted"}`}>
+            {hoursHalf
+              ? "여는 시각과 닫는 시각을 둘 다 골라 주세요"
+              : hoursText
+                ? `손님에게 '영업 ${hoursText}'로 보여요`
+                : "새벽까지 하는 가게는 닫는 시각을 그대로 고르면 '다음날'로 표시돼요"}
+          </p>
+          {(f.openTime || f.closeTime) && (
+            <button
+              type="button"
+              onClick={() => {
+                set("openTime", "");
+                set("closeTime", "");
+              }}
+              className="mt-1 text-[12px] text-muted underline"
+            >
+              영업시간 지우기
+            </button>
+          )}
         </Field>
+
         <Field label="사업자등록번호 (선택 · 손님에게 안 보여요)">
-          <input value={f.businessNo} onChange={(e) => set("businessNo", e.target.value)} inputMode="numeric" placeholder="000-00-00000" className={inputCls} />
+          <input
+            value={formatBizNo(f.businessNo)}
+            onChange={(e) => set("businessNo", onlyDigits(e.target.value).slice(0, 10))}
+            inputMode="numeric"
+            placeholder="숫자 10자리"
+            className={inputCls}
+          />
         </Field>
         {error && <ErrorBox message={error} />}
         <button disabled={!ok || busy} className="h-14 rounded-2xl bg-ink text-[16px] font-bold text-paper disabled:bg-line disabled:text-muted">
           {busy ? "등록 중…" : "가게 등록 신청"}
         </button>
       </form>
+
+      {searching && <AddressSearch onPick={onPick} onClose={() => setSearching(false)} />}
     </>
   );
 }
+
+/** 휴대폰 기본 시간 고르기(아이폰: 돌리는 다이얼, 안드로이드: 시계 다이얼)를 여는 칸 */
+function TimeDial({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="relative flex h-12 flex-1 items-center justify-center rounded-xl border border-line bg-card text-[15px]">
+      <span className={value ? "font-semibold tabular-nums" : "text-muted"}>{value || label}</span>
+      <input
+        type="time"
+        step={600}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          // PC 브라우저는 숨긴 칸을 눌러도 시계가 안 열려서 직접 연다 (휴대폰은 원래 열림)
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {}
+        }}
+        aria-label={label}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </label>
+  );
+}
+
+/** 000-00-00000 */
+const formatBizNo = (v: string) => {
+  const d = onlyDigits(v);
+  return d.length <= 3 ? d : d.length <= 5 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5, 10)}`;
+};
 
 /* ───────── 2. 승인 대기 ───────── */
 
@@ -253,8 +384,20 @@ function PendingStore({ store, onRefresh }: { store: Store; onRefresh: () => voi
           <dd>{store.area}</dd>
           <dt className="text-muted">주소</dt>
           <dd>{store.address}</dd>
+          {store.landmark && (
+            <>
+              <dt className="text-muted">찾아오는 길</dt>
+              <dd>{store.landmark}</dd>
+            </>
+          )}
           <dt className="text-muted">전화</dt>
-          <dd>{store.phone}</dd>
+          <dd>{formatPhone(store.phone)}</dd>
+          {store.hours && (
+            <>
+              <dt className="text-muted">영업시간</dt>
+              <dd>{store.hours}</dd>
+            </>
+          )}
         </dl>
         {!rejected && (
           <div className="mt-4 rounded-xl bg-paper p-3 text-[13px]">
