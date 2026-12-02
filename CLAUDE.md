@@ -50,6 +50,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
   `components/QrPoster.tsx`(qrcode 라이브러리, SVG) + `components/PrintSheet.tsx`(화면에선 축소, 인쇄 시 A4). 인쇄 규칙은 globals.css `@media print`(.print-hide, .app-shell)
 - `app/guide` 점주 안내문(화면=글, 인쇄=A4 한 장). 사장님 탭 '사용 안내' 링크. **앱 동작이 바뀌면 안내문도 고친다**
 - `public/icons/magam-*` 앱 아이콘 (정훈 님 디자인: 빨강 바탕·확성기·D/C). any=모서리 둥근 판, maskable=네모 판 80% 축소, apple=네모 180. 원본은 정훈 님 MYBOX '마감할인아이콘' 폴더
+  알림 상태바 표시(badge)는 `magam-badge-tile-96.png`: 카카오페이 'pay' 처럼 둥근 네모 판에 확성기·D/C 를 뚫은 모양(정훈 님 선택 2026-12-02, 시안 2). 안드로이드가 화면 밝기에 맞춰 판 색을 자동으로 칠함. 예전 `magam-badge-96.png` 는 안 씀
 - `public/sw.js` 푸시 수신 서비스워커
 - `lib/push.ts` 알림 권한·구독 저장 · `app/api/notify/route.ts` 웹 푸시 발송(Vercel 서버, web-push)
 - `supabase/schema.sql` → `02_setup.sql` → (선택) `03_seed_demo.sql` → `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` → `08_account.sql` → `09_stats.sql` → `10_store_form.sql` 순서로 실행. 파일럿 직전에 `11_cleanup_demo.sql`(예시 가게 삭제)

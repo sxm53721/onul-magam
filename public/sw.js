@@ -16,7 +16,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "/icons/magam-192.png",
-      badge: "/icons/magam-badge-96.png",
+      badge: "/icons/magam-badge-tile-96.png",
       tag: data.url, // 같은 할인 알림이 여러 번 쌓이지 않게
       vibrate: [120, 60, 120],
       data: { url: data.url },
