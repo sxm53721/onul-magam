@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-dvh">
-        <div className="mx-auto max-w-md min-h-dvh safe-bottom">
+        <div className="app-shell mx-auto max-w-md min-h-dvh safe-bottom">
           {children}
           <LegalFooter />
         </div>

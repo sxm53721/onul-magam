@@ -65,7 +65,12 @@ export default function OwnerPage() {
   return (
     <main className="px-4 pt-6">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-leaf">사장님</p>
+        <p className="text-[13px] font-semibold text-leaf">
+          사장님
+          <Link href="/guide" className="ml-2 font-normal text-muted underline">
+            사용 안내
+          </Link>
+        </p>
         {pending !== null && (
           <Link href="/admin" className="flex items-center gap-1.5 rounded-full border border-ink bg-card px-3 py-1 text-[12px] font-semibold">
             운영자 화면

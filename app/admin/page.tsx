@@ -104,6 +104,15 @@ export default function AdminPage() {
         </div>
       </div>
 
+      <div className="mt-3 flex gap-1.5 text-[12px]">
+        <Link href="/poster" className="rounded-full border border-line bg-card px-3 py-1">
+          공용 QR 포스터
+        </Link>
+        <Link href="/guide" className="rounded-full border border-line bg-card px-3 py-1">
+          점주 안내문
+        </Link>
+      </div>
+
       {error && <ErrorBox message={error} onRetry={load} />}
 
       {allowed === null && !error ? (
@@ -196,6 +205,15 @@ export default function AdminPage() {
                         </>
                       )}
                     </dl>
+
+                    {s.status === "approved" && (
+                      <Link
+                        href={`/poster/${s.id}`}
+                        className="mt-3 flex h-10 items-center justify-center rounded-xl border border-ink bg-card text-[13px] font-semibold"
+                      >
+                        🖨 이 가게 QR 포스터 인쇄
+                      </Link>
+                    )}
 
                     {/* 버튼: 상태에 따라 */}
                     <div className="mt-4 flex gap-2">
