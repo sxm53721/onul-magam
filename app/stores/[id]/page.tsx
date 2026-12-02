@@ -58,10 +58,12 @@ export default function StorePage() {
         {cat.label}
       </span>
       <h1 className="mt-2 text-[24px] font-extrabold">{store.name}</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        {store.area}
-        {store.hours && ` · 영업 ${store.hours}`}
-      </p>
+      <p className="mt-1 text-[13px] text-muted">{store.area}</p>
+      {store.hours && (
+        <p className="mt-1 text-[14px]">
+          🏪 영업 <b>{store.hours}</b>
+        </p>
+      )}
       <p className="text-[13px] text-muted">{store.address}</p>
       {store.landmark && <p className="text-[13px] text-muted">찾아오는 길: {store.landmark}</p>}
 

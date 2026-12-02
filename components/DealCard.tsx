@@ -19,6 +19,12 @@ export default function DealCard({ deal, store, now, live }: { deal: Deal; store
           <span className="truncate">{store.name}</span>
           <span aria-hidden>·</span>
           <span className="shrink-0">{store.area}</span>
+          {store.closeTime && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="shrink-0">{store.closeTime} 문 닫음</span>
+            </>
+          )}
         </div>
         <p className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug">{deal.title}</p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-1">

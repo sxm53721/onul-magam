@@ -46,7 +46,7 @@ export default function HomeFeed() {
       <header className="mb-4">
         <p className="text-[13px] font-semibold text-leaf">영종도</p>
         <h1 className="text-[26px] font-extrabold tracking-tight">오늘 마감할인</h1>
-        <p className="mt-1 text-[13px] text-muted">버리기 전에, 동네 가게가 싸게 내놓은 것들</p>
+        <p className="mt-1 text-[13px] text-muted">오늘 영업마감 전에 동네 가게가 할인 판매하는 것들</p>
       </header>
 
       <Chips

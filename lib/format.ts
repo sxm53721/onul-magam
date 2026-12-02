@@ -71,3 +71,22 @@ export function mapAddress(address: string): string {
   const m = address.match(/^(.*?(?:로|길)\s?\d+(?:-\d+)?)/) ?? address.match(/^(.*?동\s?\d+(?:-\d+)?)/);
   return m ? m[1] : address.split(" (")[0];
 }
+
+/**
+ * 지금부터 가게 문 닫는 시각까지 남은 분. 영업시간이 없으면 null, 지금 영업시간이 아니면 0.
+ * 새벽 영업(닫는 시각 ≤ 여는 시각)도 계산한다. 시각은 휴대폰 시간(한국) 기준.
+ */
+export function minutesUntilClose(open: string | null | undefined, close: string | null | undefined, now = Date.now()): number | null {
+  const o = timeOfDay(open);
+  const c = timeOfDay(close);
+  if (!o || !c) return null;
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const d = new Date(now);
+  const n = d.getHours() * 60 + d.getMinutes();
+  const om = toMin(o);
+  const cm = toMin(c);
+  if (cm > om) return n >= om && n < cm ? cm - n : 0; // 보통 영업
+  if (n >= om) return cm + 1440 - n; // 새벽 영업: 저녁 시간대
+  if (n < cm) return cm - n; // 새벽 영업: 자정 넘어
+  return 0;
+}

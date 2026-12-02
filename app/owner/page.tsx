@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DealCard from "@/components/DealCard";
+import { LEGAL } from "@/lib/legal";
 import AddressSearch, { type PickedAddress } from "@/components/AddressSearch";
 import KakaoButton from "@/components/KakaoButton";
 import { ErrorBox, Loading } from "@/components/States";
@@ -18,11 +19,12 @@ import {
   notifyAdminsNewStore,
   notifyFavorites,
   registerStore,
+  updateMyStore,
   uploadPhoto,
   type StoreInput,
 } from "@/lib/api";
 import { signOut, useAuth } from "@/lib/auth";
-import { discountRate, formatHours, formatPhone, hhmm, isValidPhone, onlyDigits, won } from "@/lib/format";
+import { discountRate, formatHours, formatPhone, hhmm, isValidPhone, minutesUntilClose, onlyDigits, won } from "@/lib/format";
 import { enablePush, getPushState, type PushState } from "@/lib/push";
 import { supabaseConfigured } from "@/lib/supabase";
 import { AREAS, CATEGORIES, type Deal, type Store } from "@/lib/types";
@@ -33,6 +35,7 @@ import { AREAS, CATEGORIES, type Deal, type Store } from "@/lib/types";
 export default function OwnerPage() {
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const auth = useAuth();
 
   const load = useCallback(async () => {
@@ -94,10 +97,19 @@ export default function OwnerPage() {
         ) : (
           <RegisterStore onDone={setStore} />
         )
+      ) : editing ? (
+        <EditStore
+          store={store}
+          onDone={(s) => {
+            setStore(s);
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
       ) : store.status !== "approved" ? (
-        <PendingStore store={store} onRefresh={load} />
+        <PendingStore store={store} onRefresh={load} onEdit={() => setEditing(true)} />
       ) : (
-        <PostDeal store={store} />
+        <PostDeal store={store} onEdit={() => setEditing(true)} />
       )}
     </main>
   );
@@ -318,6 +330,113 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
   );
 }
 
+/** 가게 정보 수정: 주소·찾아오는 길·전화·영업시간. 상호·업종·동네는 운영자에게 문의 */
+function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Store) => void; onCancel: () => void }) {
+  const [address, setAddress] = useState(store.address);
+  const [detail, setDetail] = useState("");
+  const [picked, setPicked] = useState(false); // 새로 검색해서 고름
+  const [landmark, setLandmark] = useState(store.landmark ?? "");
+  const [phone, setPhone] = useState(onlyDigits(store.phone));
+  const [openTime, setOpenTime] = useState(store.openTime ?? "");
+  const [closeTime, setCloseTime] = useState(store.closeTime ?? "");
+  const [searching, setSearching] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const finalAddress = picked ? [address, detail.trim()].filter(Boolean).join(" ") : address.trim();
+  const phoneOk = isValidPhone(phone);
+  const hoursHalf = Boolean(openTime) !== Boolean(closeTime);
+  const hoursText = formatHours(openTime, closeTime);
+  const ok = finalAddress && phoneOk && !hoursHalf;
+
+  const onPick = useCallback((a: PickedAddress) => {
+    setAddress(a.building ? `${a.road} (${a.building})` : a.road);
+    setDetail("");
+    setPicked(true);
+    setSearching(false);
+  }, []);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onDone(await updateMyStore(store.id, { address: finalAddress, landmark, phone, openTime, closeTime }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h1 className="text-[24px] font-extrabold">가게 정보 수정</h1>
+      <p className="mt-1 text-[13px] text-muted">
+        {store.name} · 상호·업종·동네를 바꾸려면 운영자에게 문의해 주세요 ({LEGAL.email})
+      </p>
+
+      <form onSubmit={save} className="mt-5 flex flex-col gap-4">
+        <Field label="영업시간">
+          <div className="flex items-center gap-2">
+            <TimeDial label="여는 시각" value={openTime} onChange={setOpenTime} />
+            <span className="text-muted">~</span>
+            <TimeDial label="닫는 시각" value={closeTime} onChange={setCloseTime} />
+          </div>
+          <p className={`mt-1 text-[12px] ${hoursHalf ? "text-deal" : "text-muted"}`}>
+            {hoursHalf
+              ? "여는 시각과 닫는 시각을 둘 다 골라 주세요"
+              : hoursText
+                ? `손님에게 '영업 ${hoursText}'로 보이고, 할인 판매 마감이 ${closeTime}을 넘지 않아요`
+                : "영업시간을 넣으면 손님이 문 닫기 전에 오도록 안내돼요"}
+          </p>
+        </Field>
+
+        <Field label="주소">
+          <button
+            type="button"
+            onClick={() => setSearching(true)}
+            className="flex min-h-12 w-full items-center rounded-xl border border-line bg-card px-3 py-2 text-left text-[15px]"
+          >
+            <span className="flex-1">{address || "🔍 주소 검색하기"}</span>
+            <span className="ml-2 shrink-0 text-[12px] text-leaf underline">다시 검색</span>
+          </button>
+          {picked && (
+            <input value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="상세 주소 (예: 1층 102호)" maxLength={40} className={`${inputCls} mt-2`} />
+          )}
+        </Field>
+
+        <Field label="찾아오는 길 (선택)">
+          <input value={landmark} onChange={(e) => setLandmark(e.target.value)} placeholder="예) GS25 옆" maxLength={40} className={inputCls} />
+        </Field>
+
+        <Field label="가게 전화번호">
+          <input
+            value={formatPhone(phone)}
+            onChange={(e) => setPhone(onlyDigits(e.target.value).slice(0, 12))}
+            inputMode="numeric"
+            autoComplete="tel"
+            className={inputCls}
+          />
+          {phone && !phoneOk && <p className="mt-1 text-[12px] text-deal">전화번호 자리 수를 확인해 주세요</p>}
+        </Field>
+
+        {error && <ErrorBox message={error} />}
+        <div className="flex gap-2">
+          <button type="button" onClick={onCancel} className="h-14 flex-1 rounded-2xl border border-line bg-card text-[16px] font-semibold">
+            취소
+          </button>
+          <button disabled={!ok || busy} className="h-14 flex-[2] rounded-2xl bg-ink text-[16px] font-bold text-paper disabled:bg-line disabled:text-muted">
+            {busy ? "저장 중…" : "저장"}
+          </button>
+        </div>
+      </form>
+
+      {searching && <AddressSearch onPick={onPick} onClose={() => setSearching(false)} />}
+    </>
+  );
+}
+
 /** 휴대폰 기본 시간 고르기(아이폰: 돌리는 다이얼, 안드로이드: 시계 다이얼)를 여는 칸 */
 function TimeDial({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
@@ -349,7 +468,7 @@ const formatBizNo = (v: string) => {
 
 /* ───────── 2. 승인 대기 ───────── */
 
-function PendingStore({ store, onRefresh }: { store: Store; onRefresh: () => void }) {
+function PendingStore({ store, onRefresh, onEdit }: { store: Store; onRefresh: () => void; onEdit: () => void }) {
   const rejected = store.status === "rejected";
   const [push, setPush] = useState<PushState | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
@@ -403,6 +522,12 @@ function PendingStore({ store, onRefresh }: { store: Store; onRefresh: () => voi
               <dd>{store.hours}</dd>
             </>
           )}
+          <dt />
+          <dd>
+            <button type="button" onClick={onEdit} className="text-[12px] text-leaf underline">
+              가게 정보 수정
+            </button>
+          </dd>
         </dl>
         {!rejected && (
           <div className="mt-4 rounded-xl bg-paper p-3 text-[13px]">
@@ -454,7 +579,7 @@ interface Form {
 
 const EMPTY: Form = { title: "", description: "", originalPrice: "", salePrice: "", quantity: 1, endsInMin: 60, agreed: false };
 
-function PostDeal({ store }: { store: Store }) {
+function PostDeal({ store, onEdit }: { store: Store; onEdit: () => void }) {
   const [form, setForm] = useState<Form>(EMPTY);
   const [deals, setDeals] = useState<Deal[] | null>(null);
   const [lastDeal, setLastDeal] = useState<Deal | null>(null);
@@ -486,6 +611,14 @@ function PostDeal({ store }: { store: Store }) {
   const canSubmit = !busy && form.title.trim() && orig > 0 && sale > 0 && !priceError && form.agreed;
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  // 판매 마감은 가게 문 닫는 시각을 넘지 않게 (손님이 문 닫은 뒤 도착하지 않도록)
+  const untilClose = minutesUntilClose(store.openTime, store.closeTime, now);
+  const canClamp = untilClose !== null && untilClose > 0;
+  const endOptions = canClamp
+    ? [...QUICK_ENDS.filter((q) => q.min < untilClose - 5), { label: `문 닫을 때까지`, min: untilClose }]
+    : QUICK_ENDS;
+  const endsInMin = canClamp ? Math.min(form.endsInMin, untilClose) : form.endsInMin;
 
   async function onPhoto(file?: File) {
     if (!file) return;
@@ -527,7 +660,7 @@ function PostDeal({ store }: { store: Store }) {
         originalPrice: orig,
         salePrice: sale,
         quantity: form.quantity,
-        endsAt: new Date(Date.now() + form.endsInMin * 60_000).toISOString(),
+        endsAt: new Date(Date.now() + endsInMin * 60_000).toISOString(),
       });
       setForm(EMPTY);
       // 찜한 손님에게 알림 — 실패해도 게시는 이미 끝났으니 안내만 다르게
@@ -561,7 +694,15 @@ function PostDeal({ store }: { store: Store }) {
   return (
     <>
       <h1 className="text-[24px] font-extrabold">오늘의 마감 올리기</h1>
-      <p className="mt-0.5 text-[13px] text-muted">{store.name}</p>
+      <div className="mt-0.5 flex items-center gap-2 text-[13px] text-muted">
+        <span className="truncate">
+          {store.name}
+          {store.hours && ` · 영업 ${store.hours}`}
+        </span>
+        <button type="button" onClick={onEdit} className="ml-auto shrink-0 rounded-lg border border-line bg-card px-2.5 py-1 text-[12px] text-ink">
+          가게 정보 수정
+        </button>
+      </div>
 
       {lastDeal && (
         <button onClick={reuseLast} type="button" className="mt-3 w-full rounded-xl border border-dashed border-leaf py-2.5 text-[13px] font-semibold text-leaf">
@@ -586,7 +727,7 @@ function PostDeal({ store }: { store: Store }) {
                   <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
                   <circle cx="12" cy="13" r="3.5" />
                 </svg>
-                <span className="text-[14px] font-semibold">남은 상품 사진 찍기</span>
+                <span className="text-[14px] font-semibold">여기를 눌러서 남은 상품 사진 찍기</span>
                 <span className="text-[12px]">한 장이면 충분해요</span>
               </span>
             )}
@@ -635,19 +776,39 @@ function PostDeal({ store }: { store: Store }) {
         </Field>
 
         <Field label="언제까지 팔까요?">
-          <div className="grid grid-cols-3 gap-1.5">
-            {QUICK_ENDS.map((q) => (
-              <button
-                key={q.min}
-                type="button"
-                onClick={() => set("endsInMin", q.min)}
-                className={`h-11 rounded-xl border text-[14px] ${form.endsInMin === q.min ? "border-ink bg-ink font-semibold text-paper" : "border-line bg-card"}`}
-              >
-                {q.label}
-              </button>
-            ))}
+          <div className={`grid gap-1.5 ${endOptions.length >= 4 ? "grid-cols-2" : endOptions.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {endOptions.map((q) => {
+              const on = endsInMin === q.min || (q.label === "문 닫을 때까지" && endsInMin === untilClose);
+              return (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => set("endsInMin", q.min)}
+                  className={`h-11 rounded-xl border text-[14px] ${on ? "border-ink bg-ink font-semibold text-paper" : "border-line bg-card"}`}
+                >
+                  {q.label === "문 닫을 때까지" ? `문 닫을 때까지 (${store.closeTime})` : q.label}
+                </button>
+              );
+            })}
           </div>
-          <p className="mt-1 text-[12px] text-muted">{hhmm(new Date(now + form.endsInMin * 60_000).toISOString())}에 자동으로 내려가요</p>
+          <p className="mt-1 text-[12px] text-muted">{hhmm(new Date(now + endsInMin * 60_000).toISOString())}에 자동으로 내려가요</p>
+          {untilClose === null && (
+            <p className="mt-1 text-[12px] text-deal">
+              영업시간을 등록해 두면 손님에게 문 닫는 시각이 보이고, 판매 마감이 그 시각을 넘지 않아요.{" "}
+              <button type="button" onClick={onEdit} className="underline">
+                영업시간 등록
+              </button>
+            </p>
+          )}
+          {untilClose === 0 && (
+            <p className="mt-1 text-[12px] text-deal">
+              지금은 등록된 영업시간({store.hours}) 밖이에요. 영업시간이 바뀌었다면{" "}
+              <button type="button" onClick={onEdit} className="underline">
+                가게 정보 수정
+              </button>
+            </p>
+          )}
+          {canClamp && <p className="mt-1 text-[12px] text-muted">가게 문 닫는 시각({store.closeTime}) 이후로는 고를 수 없어요</p>}
         </Field>
 
         <Field label="한마디 (선택)">

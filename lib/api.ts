@@ -227,6 +227,34 @@ export async function registerStore(input: StoreInput): Promise<Store> {
   return toStore(data as StoreRow);
 }
 
+/** 점주가 바꿀 수 있는 가게 정보. 상호·업종·동네는 승인과 관련돼 여기서 바꾸지 않는다(운영자에게 문의) */
+export interface StoreEdit {
+  address: string;
+  landmark: string;
+  phone: string;
+  openTime: string;
+  closeTime: string;
+}
+
+export async function updateMyStore(storeId: string, e: StoreEdit): Promise<Store> {
+  const both = Boolean(e.openTime && e.closeTime);
+  const { data, error } = await supabase
+    .from("stores")
+    .update({
+      address: e.address,
+      landmark: e.landmark.trim() || null,
+      phone: onlyDigits(e.phone),
+      open_time: both ? e.openTime : null,
+      close_time: both ? e.closeTime : null,
+      hours: both ? formatHours(e.openTime, e.closeTime) : null,
+    })
+    .eq("id", storeId)
+    .select(STORE_COLS)
+    .single();
+  if (error) throw new Error(error.message);
+  return toStore(data as StoreRow);
+}
+
 export async function fetchStoreDealsToday(storeId: string): Promise<Deal[]> {
   const { data, error } = await supabase
     .from("deals")

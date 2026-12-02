@@ -95,7 +95,20 @@ export default function DealDetail() {
           <Info label="남은 수량" value={`${deal.quantity}개`} />
         </dl>
 
-        <p className="mt-4 rounded-xl border border-line bg-card p-3 text-[13px] leading-relaxed text-muted">
+        <p className="mt-3 flex items-center gap-2 rounded-xl bg-deal-soft px-3 py-2.5 text-[14px]">
+          <span aria-hidden>🏪</span>
+          {store.closeTime ? (
+            <span>
+              가게는 <b>{store.closeTime}</b>에 문을 닫아요 <span className="text-muted">· 영업 {store.hours}</span>
+            </span>
+          ) : store.hours ? (
+            <span>영업 {store.hours}</span>
+          ) : (
+            <span className="text-muted">영업시간 정보가 없어요. 가기 전에 전화로 확인해 주세요.</span>
+          )}
+        </p>
+
+        <p className="mt-3 rounded-xl border border-line bg-card p-3 text-[13px] leading-relaxed text-muted">
           결제는 <b className="text-ink">매장에서 직접</b> 해요. 수량이 금방 바뀌니 멀리서 오실 땐 전화로 남았는지 먼저 확인해 주세요.
           {rawFish && (
             <>
