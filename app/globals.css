@@ -74,3 +74,8 @@ body {
     box-shadow: none;
   }
 }
+
+/* 휠 다이얼: 스크롤 막대 숨김 */
+.wheel-col::-webkit-scrollbar {
+  display: none;
+}

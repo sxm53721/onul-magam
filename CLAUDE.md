@@ -58,9 +58,9 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
 
 ## 가게 등록 칸 (3-3, 10_store_form.sql)
 - 전화번호: 숫자만 저장, 화면에서 `formatPhone` 으로 하이픈 (`lib/format.ts`). 예전 하이픈 데이터도 그대로 표시됨
-- 영업시간: 휴대폰 기본 시간 다이얼(`input type=time`)로 여는·닫는 시각 → `open_time`/`close_time` + 표시용 `hours` 글자 함께 저장.
+- 영업시간: **돌리는 휠 다이얼**(`components/WheelTimePicker.tsx`, 오전·오후/시/10분 단위, 아래에서 올라오는 시트, 정훈 님 선택 2026-12-02)로 여는·닫는 시각 → `open_time`/`close_time` + 표시용 `hours` 글자 함께 저장.
   닫는 시각 ≤ 여는 시각이면 '다음날'(새벽 영업). 둘 다 있거나 둘 다 없음(DB check)
-- 주소: 카카오(다음) 우편번호 서비스 embed(`components/AddressSearch.tsx`, 키 없음) → 도로명(건물명) + 상세 주소를 `address` 한 칸에 저장. 좌표는 저장 안 함.
+- 주소: 카카오 우편번호 서비스 embed(`components/AddressSearch.tsx`, 키 없음, 스크립트는 **t1.kakaocdn.net** — daumcdn 은 2026-12 종료) → 도로명(건물명) + 상세 주소를 `address` 한 칸에 저장. 좌표는 저장 안 함.
   검색이 안 되면 직접 입력. 지도 길찾기는 `mapAddress()` 로 상세 주소를 떼고 검색
 - **문 닫는 시각 안내**: 손님 화면(피드 카드 'HH:MM 문 닫음', 할인 상세 '가게는 HH:MM에 문을 닫아요', 가게 화면 영업시간).
   점주 게시 시 판매 마감은 `minutesUntilClose()` 로 **문 닫는 시각을 넘지 못함**('문 닫을 때까지' 버튼). 영업시간 없거나 영업시간 밖이면 경고만

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DealCard from "@/components/DealCard";
 import { LEGAL } from "@/lib/legal";
+import TimeField from "@/components/WheelTimePicker";
 import AddressSearch, { type PickedAddress } from "@/components/AddressSearch";
 import KakaoButton from "@/components/KakaoButton";
 import { ErrorBox, Loading } from "@/components/States";
@@ -285,9 +286,9 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
 
         <Field label="영업시간 (선택)">
           <div className="flex items-center gap-2">
-            <TimeDial label="여는 시각" value={f.openTime} onChange={(v) => set("openTime", v)} />
+            <TimeField label="여는 시각" value={f.openTime} onChange={(v) => set("openTime", v)} />
             <span className="text-muted">~</span>
-            <TimeDial label="닫는 시각" value={f.closeTime} onChange={(v) => set("closeTime", v)} />
+            <TimeField label="닫는 시각" value={f.closeTime} onChange={(v) => set("closeTime", v)} />
           </div>
           <p className={`mt-1 text-[12px] ${hoursHalf ? "text-deal" : "text-muted"}`}>
             {hoursHalf
@@ -373,15 +374,16 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
     <>
       <h1 className="text-[24px] font-extrabold">가게 정보 수정</h1>
       <p className="mt-1 text-[13px] text-muted">
-        {store.name} · 상호·업종·동네를 바꾸려면 운영자에게 문의해 주세요 ({LEGAL.email})
+        <b className="mr-1.5 text-[19.5px] font-extrabold text-ink">{store.name}</b>
+        상호·업종·동네를 바꾸려면 운영자에게 문의해 주세요 ({LEGAL.email})
       </p>
 
       <form onSubmit={save} className="mt-5 flex flex-col gap-4">
         <Field label="영업시간">
           <div className="flex items-center gap-2">
-            <TimeDial label="여는 시각" value={openTime} onChange={setOpenTime} />
+            <TimeField label="여는 시각" value={openTime} onChange={setOpenTime} />
             <span className="text-muted">~</span>
-            <TimeDial label="닫는 시각" value={closeTime} onChange={setCloseTime} />
+            <TimeField label="닫는 시각" value={closeTime} onChange={setCloseTime} />
           </div>
           <p className={`mt-1 text-[12px] ${hoursHalf ? "text-deal" : "text-muted"}`}>
             {hoursHalf
@@ -434,29 +436,6 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
 
       {searching && <AddressSearch onPick={onPick} onClose={() => setSearching(false)} />}
     </>
-  );
-}
-
-/** 휴대폰 기본 시간 고르기(아이폰: 돌리는 다이얼, 안드로이드: 시계 다이얼)를 여는 칸 */
-function TimeDial({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="relative flex h-12 flex-1 items-center justify-center rounded-xl border border-line bg-card text-[15px]">
-      <span className={value ? "font-semibold tabular-nums" : "text-muted"}>{value || label}</span>
-      <input
-        type="time"
-        step={600}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onClick={(e) => {
-          // PC 브라우저는 숨긴 칸을 눌러도 시계가 안 열려서 직접 연다 (휴대폰은 원래 열림)
-          try {
-            e.currentTarget.showPicker?.();
-          } catch {}
-        }}
-        aria-label={label}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-      />
-    </label>
   );
 }
 
