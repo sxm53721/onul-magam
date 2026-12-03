@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LEGAL } from "@/lib/legal";
 
 // 점주 안내문 — 화면에서는 읽기 좋은 글로, 인쇄하면 A4 한 장으로 나온다.
-// 운영자가 가게 방문 때 출력해 드리거나, 사장님이 휴대폰으로 열어 본다(사장님 탭에도 링크).
+// 운영자가 가게 방문 때 출력해 드리거나, 사장님이 휴대폰으로 열어 본다(내 가게 탭에도 링크).
 // 앱 동작이 바뀌면 이 문서도 함께 고친다.
 
 const host = LEGAL.siteUrl.replace(/^https?:\/\//, "");
@@ -39,7 +39,7 @@ export default function OwnerGuidePage() {
             휴대폰에서 <b>{host}</b> 를 열고 <b>홈 화면에 추가</b>합니다. (아이폰: 사파리 공유 버튼 → 홈 화면에 추가 · 안드로이드: 크롬 ⋮ → 앱 설치)
           </li>
           <li>
-            아래 <b>사장님</b> 탭 → <b>카카오로 계속하기</b>
+            아래 <b>내 가게</b> 탭 → <b>카카오로 계속하기</b>
           </li>
           <li>상호·업종·동네를 고르고, 주소는 <b>주소 검색</b>으로 찾습니다. 전화번호는 숫자만, 영업시간은 칸을 눌러 <b>돌리는 다이얼</b>로 고릅니다.</li>
           <li>
@@ -51,7 +51,7 @@ export default function OwnerGuidePage() {
       <G n="2" title="매일: 마감할인 올리기 (30초)">
         <ol className="list-decimal space-y-0.5 pl-5">
           <li>
-            사장님 탭 → <b>여기를 눌러서 남은 상품 사진 찍기</b>
+            내 가게 탭 → <b>여기를 눌러서 남은 상품 사진 찍기</b>
           </li>
           <li>상품명, 정가, 할인가, 수량, 마감 시각을 적습니다.</li>
           <li>
@@ -63,11 +63,11 @@ export default function OwnerGuidePage() {
 
       <G n="3" title="다 팔리면 · 정보가 바뀌면">
         <p>
-          사장님 탭의 오늘 올린 할인에서 <b>품절 처리</b>를 눌러 주세요. 손님 화면에서 바로 사라집니다. 마감 시각이 지나면 따로 누르지 않아도
+          내 가게 탭의 오늘 올린 할인에서 <b>품절 처리</b>를 눌러 주세요. 손님 화면에서 바로 사라집니다. 마감 시각이 지나면 따로 누르지 않아도
           자동으로 사라집니다.
         </p>
         <p className="mt-1.5">
-          영업시간·주소·전화번호가 바뀌면 사장님 탭의 <b>가게 정보 수정</b>에서 고쳐 주세요. 손님 화면에 &lsquo;OO시에 문 닫음&rsquo;으로 보입니다.
+          영업시간·주소·전화번호가 바뀌면 내 가게 탭의 <b>가게 정보 수정</b>에서 고쳐 주세요. 손님 화면에 &lsquo;OO시에 문 닫음&rsquo;으로 보입니다.
         </p>
       </G>
 
@@ -105,7 +105,7 @@ export default function OwnerGuidePage() {
 
       <p className="print-hide mt-4 text-center text-[13px]">
         <Link href="/owner" className="font-semibold text-leaf underline">
-          사장님 탭으로 가기
+          내 가게 탭으로 가기
         </Link>
       </p>
     </main>

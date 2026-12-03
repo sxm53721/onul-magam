@@ -20,8 +20,8 @@
 
 - 사람이 아니라 **그때 하는 일**로 부른다. 정훈 님도 테스트 가게 '우리집'에 할인을 올릴 때는 점주다.
 - **앱 화면 글자**: 점주에게 보이는 화면은 호칭 "사장님"을 유지한다(동네 가게에 자연스러움).
-  운영자 화면 안에서는 "점주"를 쓴다. 아래 탭은 "내 가게"로 바꿀 예정(화면 다듬기 단계).
-- 화면을 가리킬 때는 "사장님 탭(점주 화면)", "운영자 화면"처럼 역할을 붙인다.
+  운영자 화면 안에서는 "점주"를 쓴다. 아래 탭 이름은 "내 가게"(2026-12-03 변경).
+- 화면을 가리킬 때는 "내 가게 탭(점주 화면)", "운영자 화면"처럼 역할을 붙인다.
 
 ## 절대 원칙
 1. **MVP는 정보 알림만.** 예약·결제·채팅을 넣지 않는다. 거래는 매장에서 현장 결제.
@@ -42,13 +42,13 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
 - `lib/useLive.ts` 불러오기 + deals 실시간 구독 + 30초 타이머
 - `lib/supabase.ts` 클라이언트 (환경변수 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`)
 - `lib/types.ts` 화면용 타입
-- `app/page.tsx` 손님 피드 · `app/deals/[id]` 상세 · `app/stores/[id]` 가게 · `app/favorites` 찜·알림
-- `app/owner` 점주(화면 탭 이름은 '사장님'): 가게 등록 → 승인 대기(승인 알림 받기) → 게시. 운영자면 상단에 '운영자 화면' 버튼
+- `app/page.tsx` 손님 피드 · `app/deals/[id]` 상세 · `app/stores/[id]` 가게(진행 중 / 오늘 끝난 할인 나눠 표시) · `app/favorites` 찜·알림
+- `app/owner` 점주(아래 탭 이름은 '내 가게', 화면 안 호칭은 '사장님'): 가게 등록 → 승인 대기(승인 알림 받기) → 게시. 운영자면 상단에 '운영자 화면' 버튼
 - `app/admin/stats` 운영 현황: 기획서 파일럿 지표(주간 게시·품절 비율·찜 손님·이번 주 올린 가게)를 목표와 비교, 주별 추이, 가게별 표 (`admin_store_stats`, `admin_weekly_stats`)
 - `app/admin` 운영자: 승인 대기/승인됨/반려 탭, 승인·반려·대기로 → `app/api/review/route.ts` 가 점주에게 푸시
 - `app/poster/[id]` 가게별 QR 포스터(A4, 찍으면 /stores/[id]), `app/poster` 공용 포스터(찍으면 첫 화면). 운영자 화면 승인된 가게 카드의 '포스터' 버튼.
   `components/QrPoster.tsx`(qrcode 라이브러리, SVG) + `components/PrintSheet.tsx`(화면에선 축소, 인쇄 시 A4). 인쇄 규칙은 globals.css `@media print`(.print-hide, .app-shell)
-- `app/guide` 점주 안내문(화면=글, 인쇄=A4 한 장). 사장님 탭 '사용 안내' 링크. **앱 동작이 바뀌면 안내문도 고친다**
+- `app/guide` 점주 안내문(화면=글, 인쇄=A4 한 장). 내 가게 탭 '사용 안내' 링크. **앱 동작이 바뀌면 안내문도 고친다**
 - `public/icons/magam-*` 앱 아이콘 (정훈 님 디자인: 빨강 바탕·확성기·D/C). any=모서리 둥근 판, maskable=네모 판 80% 축소, apple=네모 180. 원본은 정훈 님 MYBOX '마감할인아이콘' 폴더
   알림 상태바 표시(badge)는 `magam-badge-tile-96.png`: 카카오페이 'pay' 처럼 둥근 네모 판에 확성기·D/C 를 뚫은 모양(정훈 님 선택 2026-12-02, 시안 2). 안드로이드가 화면 밝기에 맞춰 판 색을 자동으로 칠함. 예전 `magam-badge-96.png` 는 안 씀
 - `public/sw.js` 푸시 수신 서비스워커

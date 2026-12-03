@@ -31,6 +31,7 @@ export default function StorePage() {
   const { store, deals } = data;
   const cat = categoryOf(store.category);
   const live = deals.filter((d) => isLive(d, now));
+  const ended = deals.filter((d) => !isLive(d, now));
 
   async function onFav() {
     setBusy(true);
@@ -87,17 +88,35 @@ export default function StorePage() {
       </div>
       {favError && <ErrorBox message={favError} />}
 
-      <h2 className="mt-7 mb-2 text-[15px] font-bold">오늘 마감할인 {live.length}건</h2>
-      {deals.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line py-10 text-center text-[13px] text-muted">오늘은 아직 올라온 할인이 없어요</p>
+      {/* 진행 중과 끝난(품절·마감 지남) 할인을 나눠 보여 준다 */}
+      <h2 className="mt-7 mb-2 text-[15px] font-bold">
+        진행 중인 할인 <span className="text-deal">{live.length}건</span>
+      </h2>
+      {live.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line py-8 text-center text-[13px] text-muted">
+          {ended.length > 0 ? "오늘 할인은 모두 끝났어요. 찜해 두면 다음 할인을 알려 드려요." : "오늘은 아직 올라온 할인이 없어요"}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2.5">
-          {deals.map((d) => (
+          {live.map((d) => (
             <li key={d.id}>
-              <DealCard deal={d} store={store} now={now} live={isLive(d, now)} />
+              <DealCard deal={d} store={store} now={now} live />
             </li>
           ))}
         </ul>
+      )}
+
+      {ended.length > 0 && (
+        <>
+          <h2 className="mt-6 mb-2 text-[14px] font-semibold text-muted">오늘 끝난 할인 {ended.length}건</h2>
+          <ul className="flex flex-col gap-2.5">
+            {ended.map((d) => (
+              <li key={d.id}>
+                <DealCard deal={d} store={store} now={now} live={false} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {nudge && <KakaoNudge stage={nudge} next={`/stores/${id}`} onClose={() => setNudge(null)} />}
     </main>

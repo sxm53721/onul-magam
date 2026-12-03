@@ -30,7 +30,7 @@ import { enablePush, getPushState, type PushState } from "@/lib/push";
 import { supabaseConfigured } from "@/lib/supabase";
 import { AREAS, CATEGORIES, type Deal, type Store } from "@/lib/types";
 
-// 사장님 탭 (점주 화면)
+// 내 가게 탭 (점주 화면, 화면 안 호칭은 "사장님")
 //  카카오 로그인 → 가게 없음 → 가게 등록 / 승인 대기 → 안내 / 승인됨 → 30초 게시 폼 + 오늘 올린 할인
 
 export default function OwnerPage() {
