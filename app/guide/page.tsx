@@ -20,7 +20,7 @@ export default function OwnerGuidePage() {
 
       <header className="flex items-center gap-3 border-b-4 border-deal pb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/magam-apple-180.png" alt="" width={52} height={52} className="rounded-xl print:h-[44px] print:w-[44px]" />
+        <img src="/icons/magam-v2-apple-180.png" alt="" width={52} height={52} className="rounded-xl print:h-[44px] print:w-[44px]" />
         <div>
           <p className="text-[12px] font-semibold text-deal">사장님용 안내</p>
           <h1 className="text-[24px] leading-tight font-extrabold print:text-[26px]">마감할인 시작하기</h1>

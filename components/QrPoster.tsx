@@ -22,7 +22,7 @@ export default function QrPoster({ url, store }: { url: string; store?: { name: 
       {/* 머리 띠 */}
       <div style={{ background: RED, color: "#fff", padding: "36px 56px 32px", display: "flex", alignItems: "center", gap: 28 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/magam-apple-180.png" alt="" width={112} height={112} style={{ borderRadius: 26, border: "4px solid #fff" }} />
+        <img src="/icons/magam-v2-apple-180.png" alt="" width={112} height={112} style={{ borderRadius: 26, border: "4px solid #fff" }} />
         <div>
           <div style={{ fontSize: 64, fontWeight: 900, letterSpacing: -2, lineHeight: 1 }}>마감할인</div>
           <div style={{ fontSize: 26, fontWeight: 600, marginTop: 12, opacity: 0.95 }}>동네 가게 마감 할인, 알림으로 먼저 받으세요</div>

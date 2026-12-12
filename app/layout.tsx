@@ -10,10 +10,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "마감할인", statusBarStyle: "default" },
   icons: {
     icon: [
-      { url: "/icons/magam-48.png", sizes: "48x48", type: "image/png" },
-      { url: "/icons/magam-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/magam-v2-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icons/magam-v2-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: "/icons/magam-apple-180.png",
+    apple: "/icons/magam-v2-apple-180.png",
   },
 };
 

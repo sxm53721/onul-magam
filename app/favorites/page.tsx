@@ -45,8 +45,8 @@ export default function Favorites() {
     const reg = await navigator.serviceWorker.ready;
     reg.showNotification("마감할인 테스트 알림", {
       body: "찜한 가게가 마감할인을 올리면 이렇게 알려드려요",
-      icon: "/icons/magam-192.png",
-      badge: "/icons/magam-badge-tile-96.png",
+      icon: "/icons/magam-v2-192.png",
+      badge: "/icons/magam-v2-badge-tile-96.png",
       data: { url: "/" },
     });
   }
