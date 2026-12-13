@@ -21,6 +21,8 @@ import {
   notifyFavorites,
   registerStore,
   updateMyStore,
+  notifyAdminsStoreChanged,
+  PREV_NAME_DAYS,
   uploadPhoto,
   type StoreInput,
 } from "@/lib/api";
@@ -28,7 +30,7 @@ import { signOut, useAuth } from "@/lib/auth";
 import { discountRate, formatHours, formatPhone, hhmm, isValidPhone, minutesUntilClose, onlyDigits, won } from "@/lib/format";
 import { enablePush, getPushState, type PushState } from "@/lib/push";
 import { supabaseConfigured } from "@/lib/supabase";
-import { AREAS, CATEGORIES, type Deal, type Store } from "@/lib/types";
+import { AREAS, CATEGORIES, categoryOf, type Deal, type Store } from "@/lib/types";
 
 // 내 가게 탭 (점주 화면, 화면 안 호칭은 "사장님")
 //  카카오 로그인 → 가게 없음 → 가게 등록 / 승인 대기 → 안내 / 승인됨 → 30초 게시 폼 + 오늘 올린 할인
@@ -211,6 +213,7 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
     <>
       <h1 className="text-[24px] font-extrabold">가게 등록하기</h1>
       <p className="mt-1 text-[13px] text-muted">처음 한 번만 하면 돼요. 운영자 확인 후 할인을 올릴 수 있어요.</p>
+      <Contact className="mt-0.5" />
 
       <form onSubmit={submit} className="mt-5 flex flex-col gap-4">
         <Field label="상호">
@@ -331,8 +334,12 @@ function RegisterStore({ onDone }: { onDone: (s: Store) => void }) {
   );
 }
 
-/** 가게 정보 수정: 주소·찾아오는 길·전화·영업시간. 상호·업종·동네는 운영자에게 문의 */
+/** 가게 정보 수정: 상호·업종·동네·영업시간·주소·찾아오는 길·전화.
+ *  상호·업종·동네가 바뀌면 저장 전 확인 창 → 저장 후 운영자에게 알림, 상호는 30일 동안 손님 화면에 '(전 ○○○)' */
 function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Store) => void; onCancel: () => void }) {
+  const [name, setName] = useState(store.name);
+  const [category, setCategory] = useState(store.category);
+  const [area, setArea] = useState(store.area);
   const [address, setAddress] = useState(store.address);
   const [detail, setDetail] = useState("");
   const [picked, setPicked] = useState(false); // 새로 검색해서 고름
@@ -341,6 +348,7 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
   const [openTime, setOpenTime] = useState(store.openTime ?? "");
   const [closeTime, setCloseTime] = useState(store.closeTime ?? "");
   const [searching, setSearching] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -348,7 +356,14 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
   const phoneOk = isValidPhone(phone);
   const hoursHalf = Boolean(openTime) !== Boolean(closeTime);
   const hoursText = formatHours(openTime, closeTime);
-  const ok = finalAddress && phoneOk && !hoursHalf;
+  const ok = name.trim() && finalAddress && phoneOk && !hoursHalf;
+
+  // 손님 화면에 보이는 기본 정보 중 바뀌는 것 (확인 창·운영자 알림 대상)
+  const changes = [
+    name.trim() !== store.name && { label: "상호", from: store.name, to: name.trim() },
+    category !== store.category && { label: "업종", from: categoryOf(store.category).label, to: categoryOf(category).label },
+    area !== store.area && { label: "동네", from: store.area, to: area },
+  ].filter(Boolean) as { label: string; from: string; to: string }[];
 
   const onPick = useCallback((a: PickedAddress) => {
     setAddress(a.building ? `${a.road} (${a.building})` : a.road);
@@ -357,28 +372,80 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
     setSearching(false);
   }, []);
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (!ok) return;
+  async function doSave() {
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
-      onDone(await updateMyStore(store.id, { address: finalAddress, landmark, phone, openTime, closeTime }));
+      const saved = await updateMyStore(store.id, { name, category, area, address: finalAddress, landmark, phone, openTime, closeTime });
+      if (changes.length > 0) notifyAdminsStoreChanged(store.id); // 운영자에게 '가게 정보 변경' 알림
+      onDone(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
     }
   }
 
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ok) return;
+    if (changes.length > 0) setConfirming(true);
+    else doSave();
+  }
+
+  const cat = categoryOf(category);
+  const changedCls = "text-deal";
+
   return (
     <>
       <h1 className="text-[24px] font-extrabold">가게 정보 수정</h1>
-      <p className="mt-1 text-[13px] text-muted">
-        <b className="mr-1.5 text-[19.5px] font-extrabold text-ink">{store.name}</b>
-        상호·업종·동네를 바꾸려면 운영자에게 문의해 주세요 ({LEGAL.email})
+
+      {/* 손님에게 보이는 기본 정보 — 나란히 (고치는 대로 바로 바뀜) */}
+      <div className="mt-3 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] divide-x divide-line rounded-2xl border border-line bg-card">
+        <div className="min-w-0 px-3 py-2.5">
+          <p className="text-[11px] font-semibold text-muted">상호</p>
+          <p className={`truncate text-[19px] leading-tight font-extrabold ${name.trim() !== store.name ? changedCls : "text-ink"}`}>{name.trim() || "—"}</p>
+        </div>
+        <div className="min-w-0 px-3 py-2.5">
+          <p className="text-[11px] font-semibold text-muted">업종</p>
+          <p className={`flex items-center gap-1.5 truncate text-[16px] leading-tight font-bold ${category !== store.category ? changedCls : "text-ink"}`}>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: cat.color }} aria-hidden />
+            {cat.label}
+          </p>
+        </div>
+        <div className="min-w-0 px-3 py-2.5">
+          <p className="text-[11px] font-semibold text-muted">동네</p>
+          <p className={`truncate text-[16px] leading-tight font-bold ${area !== store.area ? changedCls : "text-ink"}`}>{area}</p>
+        </div>
+      </div>
+      <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+        상호·업종·동네도 여기서 바로 바꿀 수 있어요. 바꾸면 운영자에게 알림이 가고, 상호를 바꾸면 {PREV_NAME_DAYS}일 동안 손님 화면에 &lsquo;(전 예전 상호)&rsquo;가 함께 보여요.
       </p>
+      <Contact className="mt-1" />
 
       <form onSubmit={save} className="mt-5 flex flex-col gap-4">
+        <Field label="상호">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className={inputCls} />
+        </Field>
+        <Field label="업종">
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORIES.map((c) => (
+              <Chip key={c.id} on={category === c.id} onClick={() => setCategory(c.id)}>
+                {c.label}
+              </Chip>
+            ))}
+          </div>
+        </Field>
+        <Field label="동네">
+          <div className="flex flex-wrap gap-1.5">
+            {AREAS.map((a) => (
+              <Chip key={a} on={area === a} onClick={() => setArea(a)}>
+                {a}
+              </Chip>
+            ))}
+          </div>
+        </Field>
+
         <Field label="영업시간">
           <div className="flex items-center gap-2">
             <TimeField label="여는 시각" value={openTime} onChange={setOpenTime} />
@@ -435,7 +502,53 @@ function EditStore({ store, onDone, onCancel }: { store: Store; onDone: (s: Stor
       </form>
 
       {searching && <AddressSearch onPick={onPick} onClose={() => setSearching(false)} />}
+
+      {/* 상호·업종·동네를 바꿀 때만: 저장 전 확인 */}
+      {confirming && (
+        <div className="fixed inset-0 z-50 flex items-end bg-black/40" onClick={() => setConfirming(false)} role="dialog" aria-modal="true" aria-label="바뀌는 내용 확인">
+          <div className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
+            <p className="text-[17px] font-extrabold">손님 화면에 이렇게 바뀌어요</p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {changes.map((c) => (
+                <li key={c.label} className="rounded-xl border border-line bg-card px-3 py-2.5">
+                  <p className="text-[12px] font-semibold text-muted">{c.label}</p>
+                  <p className="mt-0.5 text-[16px]">
+                    <span className="text-muted line-through">{c.from}</span>
+                    <span className="mx-2 text-muted">→</span>
+                    <b className="text-deal">{c.to}</b>
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
+              저장하면 운영자에게 알림이 가요.
+              {changes.some((c) => c.label === "상호") && ` 찜한 손님이 알아보도록 ${PREV_NAME_DAYS}일 동안 '(전 ${store.name})'이 함께 보여요.`}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setConfirming(false)} className="h-12 flex-1 rounded-xl border border-line bg-card font-semibold">
+                다시 고치기
+              </button>
+              <button type="button" onClick={doSave} className="h-12 flex-[2] rounded-xl bg-ink font-bold text-paper">
+                이대로 저장
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
+  );
+}
+
+/** 운영자 문의 메일 — 점주가 막힐 만한 화면마다 */
+function Contact({ className = "" }: { className?: string }) {
+  return (
+    <p className={`text-[12.5px] text-muted ${className}`}>
+      문의{" "}
+      <a href={`mailto:${LEGAL.email}`} className="font-semibold text-leaf underline">
+        {LEGAL.email}
+      </a>
+    </p>
   );
 }
 
@@ -478,8 +591,11 @@ function PendingStore({ store, onRefresh, onEdit }: { store: Store; onRefresh: (
       <div className="mt-4 rounded-2xl border border-line bg-card p-4">
         <p className="text-[15px] font-bold">{rejected ? "등록이 반려됐어요" : "승인을 기다리고 있어요"}</p>
         <p className="mt-1 text-[13px] leading-relaxed text-muted">
-          {rejected ? "운영자에게 문의해 주세요." : "운영자가 가게 정보를 확인하면 바로 마감할인을 올릴 수 있어요. 보통 하루 안에 끝나요."}
+          {rejected
+            ? "가게 정보를 고친 뒤 아래 메일로 알려 주시면 다시 확인해 드려요."
+            : "운영자가 가게 정보를 확인하면 바로 마감할인을 올릴 수 있어요. 보통 하루 안에 끝나요."}
         </p>
+        <Contact className="mt-1.5" />
         <dl className="mt-3 grid grid-cols-[72px_1fr] gap-y-1 text-[13px]">
           <dt className="text-muted">업종</dt>
           <dd>{CATEGORIES.find((c) => c.id === store.category)?.label}</dd>

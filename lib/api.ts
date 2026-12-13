@@ -21,6 +21,8 @@ interface StoreRow {
   open_time: string | null;
   close_time: string | null;
   landmark: string | null;
+  prev_name: string | null;
+  name_changed_at: string | null;
   status: Store["status"];
 }
 
@@ -51,6 +53,8 @@ const toStore = (r: StoreRow): Store => ({
   openTime: timeOfDay(r.open_time) || null,
   closeTime: timeOfDay(r.close_time) || null,
   landmark: r.landmark ?? null,
+  prevName:
+    r.prev_name && r.name_changed_at && Date.now() - new Date(r.name_changed_at).getTime() < PREV_NAME_DAYS * 86_400_000 ? r.prev_name : null,
   status: r.status,
 });
 
@@ -120,7 +124,9 @@ export async function currentUserId(): Promise<string | null> {
 /* ───────── 손님 ───────── */
 
 // 가게는 공개 칸만 읽는다 (사업자등록번호 business_no 는 운영자 전용 → DB가 * 조회를 거절함)
-const STORE_COLS = "id, owner_id, name, category, area, address, phone, hours, open_time, close_time, landmark, status";
+const STORE_COLS = "id, owner_id, name, category, area, address, phone, hours, open_time, close_time, landmark, prev_name, name_changed_at, status";
+/** 상호를 바꾼 뒤 손님 화면에 예전 상호를 함께 보여 주는 기간 */
+export const PREV_NAME_DAYS = 30;
 const DEAL_WITH_STORE = `*, store:stores!inner(${STORE_COLS})`;
 
 /** 오늘 올라온 모든 할인 (진행 중 + 끝난 것). 승인 안 된 가게는 RLS가 걸러준다 */
@@ -227,8 +233,11 @@ export async function registerStore(input: StoreInput): Promise<Store> {
   return toStore(data as StoreRow);
 }
 
-/** 점주가 바꿀 수 있는 가게 정보. 상호·업종·동네는 승인과 관련돼 여기서 바꾸지 않는다(운영자에게 문의) */
+/** 점주가 바꿀 수 있는 가게 정보. 상호·업종·동네가 바뀌면 DB 가 기록하고 운영자에게 알림이 간다 (13_store_edit.sql) */
 export interface StoreEdit {
+  name: string;
+  category: Store["category"];
+  area: string;
   address: string;
   landmark: string;
   phone: string;
@@ -241,6 +250,9 @@ export async function updateMyStore(storeId: string, e: StoreEdit): Promise<Stor
   const { data, error } = await supabase
     .from("stores")
     .update({
+      name: e.name.trim(),
+      category: e.category,
+      area: e.area,
       address: e.address,
       landmark: e.landmark.trim() || null,
       phone: onlyDigits(e.phone),
@@ -419,6 +431,18 @@ export async function notifyAdminsNewStore(storeId: string): Promise<void> {
   const token = data.session?.access_token;
   if (!token) return;
   await fetch("/api/store-registered", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ storeId }),
+  }).catch(() => {});
+}
+
+/** 상호·업종·동네를 바꾼 뒤: 운영자에게 '가게 정보 변경' 알림 (내용은 DB 기록으로 만든다) */
+export async function notifyAdminsStoreChanged(storeId: string): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return;
+  await fetch("/api/store-changed", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ storeId }),

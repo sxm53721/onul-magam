@@ -34,6 +34,8 @@ export interface Store {
   closeTime: string | null;
   /** 찾아오는 길 (선택) */
   landmark: string | null;
+  /** 상호를 바꾼 지 30일 안이면 예전 상호 — 손님 화면에 '(전 ○○○)' 으로 함께 보여 준다 */
+  prevName: string | null;
   status: StoreStatus;
 }
 

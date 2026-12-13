@@ -133,7 +133,10 @@ export default function Favorites() {
               <li key={s.id} className="flex items-center gap-3 p-3">
                 <span className="h-10 w-10 shrink-0 rounded-xl" style={{ background: `${cat.color}33` }} aria-hidden />
                 <Link href={`/stores/${s.id}`} className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{s.name}</p>
+                  <p className="truncate font-semibold">
+                    {s.name}
+                    {s.prevName && <span className="ml-1 text-[12px] font-normal text-muted">(전 {s.prevName})</span>}
+                  </p>
                   <p className="text-[12px] text-muted">
                     {cat.label} · {s.area}
                     {liveCount > 0 && <b className="ml-1 text-deal">지금 {liveCount}건 할인 중</b>}

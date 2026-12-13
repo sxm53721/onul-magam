@@ -58,7 +58,10 @@ export default function StorePage() {
       <span className="rounded-full px-2 py-0.5 text-[12px] font-semibold text-white" style={{ background: cat.color }}>
         {cat.label}
       </span>
-      <h1 className="mt-2 text-[24px] font-extrabold">{store.name}</h1>
+      <h1 className="mt-2 text-[24px] font-extrabold">
+        {store.name}
+        {store.prevName && <span className="ml-2 align-middle text-[14px] font-semibold text-muted">(전 {store.prevName})</span>}
+      </h1>
       <p className="mt-1 text-[13px] text-muted">{store.area}</p>
       {store.hours && (
         <p className="mt-1 text-[14px]">

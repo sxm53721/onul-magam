@@ -78,7 +78,8 @@ export default function DealDetail() {
 
       <section className="px-4 pt-4">
         <Link href={`/stores/${store.id}`} className="text-[13px] font-semibold text-leaf">
-          {store.name} · {store.area} ›
+          {store.name}
+          {store.prevName && ` (전 ${store.prevName})`} · {store.area} ›
         </Link>
         <h1 className="mt-1 text-[22px] font-extrabold leading-tight">{deal.title}</h1>
         {deal.description && <p className="mt-1.5 text-[14px] text-muted">{deal.description}</p>}
