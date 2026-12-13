@@ -53,7 +53,7 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
   알림 상태바 표시(badge)는 `magam-v2-badge-tile-96.png`: 카카오페이 'pay' 처럼 둥근 네모 판에 확성기·D/C 를 뚫은 모양(정훈 님 선택 2026-12-02, 시안 2). 안드로이드가 화면 밝기에 맞춰 판 색을 자동으로 칠함. 예전 `magam-badge-96.png` 는 안 씀
 - `public/sw.js` 푸시 수신 서비스워커
 - `lib/push.ts` 알림 권한·구독 저장 · `app/api/notify/route.ts` 웹 푸시 발송(Vercel 서버, web-push)
-- `supabase/schema.sql` → `02_setup.sql` → (선택) `03_seed_demo.sql` → `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` → `08_account.sql` → `09_stats.sql` → `10_store_form.sql` 순서로 실행. 파일럿 직전에 `11_cleanup_demo.sql`(예시 가게 삭제)
+- `supabase/schema.sql` → `02_setup.sql` → (선택) `03_seed_demo.sql` → `04_push.sql` → `05_admin.sql` → `06_make_admin.sql` → `07_kakao.sql` → `08_account.sql` → `09_stats.sql` → `10_store_form.sql` → `12_categories_areas.sql` 순서로 실행. 파일럿 직전에 `11_cleanup_demo.sql`(예시 가게 삭제)
   (05 는 반드시 STORE_COLS 코드가 배포된 뒤 실행: 예전 코드의 select('*') 가 막힘)
   (10 은 반대로 **코드 배포 전에** 실행: 새 STORE_COLS 가 open_time·close_time·landmark 를 읽음)
 
@@ -66,6 +66,8 @@ Next.js 15 (App Router) · TypeScript · Tailwind v4 · Supabase(Postgres·Auth�
 - **문 닫는 시각 안내**: 손님 화면(피드 카드 'HH:MM 문 닫음', 할인 상세 '가게는 HH:MM에 문을 닫아요', 가게 화면 영업시간).
   점주 게시 시 판매 마감은 `minutesUntilClose()` 로 **문 닫는 시각을 넘지 못함**('문 닫을 때까지' 버튼). 영업시간 없거나 영업시간 밖이면 경고만
 - **가게 정보 수정**(`EditStore`, `updateMyStore`): 주소·찾아오는 길·전화·영업시간만. 상호·업종·동네는 운영자 문의(권한상은 열려 있으나 화면에서 막음)
+- 업종·동네 목록은 `lib/types.ts` 의 CATEGORIES·AREAS (순서 = 화면 순서). 업종: 회/초밥·과일·채소·빵·떡·밥(meal)·기타(etc), DB enum 에 값 추가는 12번 SQL.
+  동네: 하늘도시·공항신도시·전소·중산동·운서동·운남동·운북동 (2026-12-13). 이름을 바꾸면 기존 가게 area 도 SQL 로 옮긴다
 - 찾아오는 길 `landmark`(선택, 40자). 동네 칩은 자동 선택하지 않음(하늘도시·구읍뱃터가 법정동 이름과 안 맞음)
 
 ## 자동 알림 흐름

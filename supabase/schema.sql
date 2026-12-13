@@ -19,7 +19,7 @@ create table stores (
   owner_id uuid not null references profiles on delete cascade,
   name text not null,
   category store_category not null,
-  area text not null,               -- 운서동 / 영종하늘도시 / 중산동 / 구읍뱃터 / 삼목·공항신도시
+  area text not null,               -- lib/types.ts 의 AREAS 와 같은 글자 (12_categories_areas.sql 참고)
   address text not null,
   phone text not null,
   hours text,

@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "마감할인 — 영종도 동네 가게",
-  description: "영종도 동네 횟집·과일·채소·빵·떡집의 오늘 마감할인을 알림으로 받아보세요.",
+  description: "영종도 동네 회·초밥, 과일, 채소, 빵, 떡, 밥집의 오늘 마감할인을 알림으로 받아보세요.",
   appleWebApp: { capable: true, title: "마감할인", statusBarStyle: "default" },
   icons: {
     icon: [
